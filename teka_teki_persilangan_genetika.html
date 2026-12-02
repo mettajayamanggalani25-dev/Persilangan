@@ -1,0 +1,1207 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GenetiLab — Teka-Teki Persilangan Genetika</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome untuk Ikon Biologi & UI -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        lab: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            200: '#a7f3d0',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                            800: '#065f46',
+                            900: '#064e3b',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Kustomisasi ringan untuk pola latar belakang laboratorium & transisi halus */
+        body {
+            background-color: #f4f7f6;
+            background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+        .punnett-input:focus {
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.35);
+        }
+        @keyframes popIn {
+            0% { transform: scale(0.92); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Navbar / Header Laboratorium -->
+    <header class="bg-gradient-to-r from-emerald-800 via-teal-800 to-emerald-900 text-white shadow-lg sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300 shadow-inner">
+                    <i class="fa-solid fa-dna text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-extrabold tracking-tight flex items-center gap-2">
+                        GenetiLab <span class="text-xs font-semibold uppercase tracking-wider bg-emerald-500/30 text-emerald-200 px-2 py-0.5 rounded-full border border-emerald-400/30">Simulator Punnett</span>
+                    </h1>
+                    <p class="text-xs text-emerald-100/80 hidden sm:block">Teka-Teki Persilangan Monohibrid & Dihibrid Hukum Mendel</p>
+                </div>
+            </div>
+
+            <!-- Statistik Skor & Streak -->
+            <div class="flex items-center gap-2 sm:gap-4">
+                <div class="bg-white/10 backdrop-blur-sm border border-white/15 rounded-xl px-3 py-1.5 flex items-center gap-2">
+                    <i class="fa-solid fa-star text-amber-400 text-sm"></i>
+                    <div class="text-xs sm:text-sm">
+                        <span class="text-emerald-200">Skor:</span>
+                        <span id="scoreDisplay" class="font-bold font-mono text-white">0</span>
+                    </div>
+                </div>
+                <div class="bg-white/10 backdrop-blur-sm border border-white/15 rounded-xl px-3 py-1.5 flex items-center gap-2">
+                    <i class="fa-solid fa-fire text-orange-400 text-sm"></i>
+                    <div class="text-xs sm:text-sm">
+                        <span class="text-emerald-200">Streak:</span>
+                        <span id="streakDisplay" class="font-bold font-mono text-white">0</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Kontainer Utama -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- Panel Kontrol: Mode & Preset Kasus -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-5">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <!-- Pemilih Mode (Monohibrid vs Dihibrid) -->
+                <div class="flex flex-col sm:flex-row sm:items-center gap-2.5">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Mode Persilangan:</span>
+                    <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200 w-full sm:w-auto">
+                        <button id="btnModeMono" onclick="setMode('mono')" class="flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-emerald-600 text-white shadow-sm">
+                            <i class="fa-solid fa-seedling mr-1.5"></i>Monohibrid (2×2)
+                        </button>
+                        <button id="btnModeDi" onclick="setMode('di')" class="flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-slate-900">
+                            <i class="fa-solid fa-diagram-project mr-1.5"></i>Dihibrid (4×4)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Pemilih Preset Kasus & Generator Acak -->
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                    <div class="relative flex-1 sm:min-w-[260px]">
+                        <label for="presetSelect" class="sr-only">Pilih Studi Kasus</label>
+                        <select id="presetSelect" onchange="loadSelectedPreset()" class="w-full appearance-none bg-slate-50 border border-slate-300 text-slate-800 text-sm font-medium rounded-xl px-3.5 py-2.5 pr-9 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition">
+                            <!-- Diisi via JavaScript -->
+                        </select>
+                        <i class="fa-solid fa-chevron-down text-slate-400 text-xs absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                    </div>
+                    <button onclick="generateRandomPuzzle()" class="px-4 py-2.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 font-semibold text-sm transition flex items-center justify-center gap-2 shadow-sm active:scale-[0.98]">
+                        <i class="fa-solid fa-shuffle text-teal-600"></i>
+                        <span>Soal Acak Baru</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Kotak Notifikasi / Umpan Balik (Pengganti alert) -->
+        <div id="feedbackBanner" class="hidden rounded-2xl p-4 border shadow-sm animate-pop flex items-start gap-3">
+            <div id="feedbackIcon" class="mt-0.5 text-lg"></div>
+            <div class="flex-1">
+                <h4 id="feedbackTitle" class="font-bold text-sm"></h4>
+                <p id="feedbackMessage" class="text-sm mt-0.5 leading-relaxed"></p>
+            </div>
+            <button onclick="hideFeedback()" class="text-slate-400 hover:text-slate-600 p-1">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <!-- Grid Utama: Kiri (Info Parental & Aturan) | Kanan (Langkah Pengerjaan Interaktif) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- KOLOM KIRI: Informasi Parental (P1) & Legenda Sifat (4 Kolom di Desktop) -->
+            <div class="lg:col-span-4 space-y-5">
+                <!-- Kartu Kasus & Parental -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+                    <div class="bg-emerald-50/80 border-b border-emerald-100 px-5 py-3.5 flex items-center justify-between">
+                        <h2 class="font-bold text-emerald-950 text-sm sm:text-base flex items-center gap-2">
+                            <i class="fa-solid fa-microscope text-emerald-600"></i>
+                            <span>Data Parental (P₁)</span>
+                        </h2>
+                        <span id="inheritanceBadge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
+                            Dominan Penuh
+                        </span>
+                    </div>
+
+                    <div class="p-5 space-y-4">
+                        <div>
+                            <h3 id="caseTitle" class="font-bold text-slate-900 text-base">Persilangan Kacang Ercis</h3>
+                            <p id="caseDescription" class="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
+                                Persilangan antara tanaman kacang ercis berbiji bulat dengan berbiji kisut.
+                            </p>
+                        </div>
+
+                        <!-- Kartu Induk 1 & Induk 2 -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
+                            <!-- Induk 1 -->
+                            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
+                                <div>
+                                    <span class="text-[11px] font-bold uppercase tracking-wider text-teal-700 bg-teal-100/70 px-2 py-0.5 rounded">Induk 1 (♂)</span>
+                                    <div id="p1Phenotype" class="font-semibold text-slate-800 text-sm mt-1.5">Bulat Kuning</div>
+                                    <div class="text-xs text-slate-500 mt-0.5">Genotipe: <span id="p1Genotype" class="font-mono font-bold text-emerald-700 text-sm bg-white px-1.5 py-0.5 rounded border border-slate-200">BbKk</span></div>
+                                </div>
+                                <div id="p1Visual" class="shrink-0"></div>
+                            </div>
+
+                            <!-- Induk 2 -->
+                            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
+                                <div>
+                                    <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-700 bg-indigo-100/70 px-2 py-0.5 rounded">Induk 2 (♀)</span>
+                                    <div id="p2Phenotype" class="font-semibold text-slate-800 text-sm mt-1.5">Bulat Kuning</div>
+                                    <div class="text-xs text-slate-500 mt-0.5">Genotipe: <span id="p2Genotype" class="font-mono font-bold text-emerald-700 text-sm bg-white px-1.5 py-0.5 rounded border border-slate-200">BbKk</span></div>
+                                </div>
+                                <div id="p2Visual" class="shrink-0"></div>
+                            </div>
+                        </div>
+
+                        <!-- Aturan Alel & Dominansi -->
+                        <div class="pt-2 border-t border-slate-100">
+                            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5 flex items-center gap-1.5">
+                                <i class="fa-solid fa-book-open text-emerald-600"></i> Aturan Alel & Dominansi
+                            </h4>
+                            <ul id="alleleRulesList" class="space-y-2 text-xs sm:text-sm text-slate-700">
+                                <!-- Diisi via JS -->
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Kartu Panduan Penulisan Genotipe -->
+                <div class="bg-amber-50/70 rounded-2xl border border-amber-200/80 p-4 text-xs text-amber-900 space-y-1.5">
+                    <div class="font-bold flex items-center gap-1.5 text-amber-950">
+                        <i class="fa-solid fa-lightbulb text-amber-500"></i> Tips Penulisan Lab:
+                    </div>
+                    <p>• Tuliskan huruf dominan (kapital) di depan huruf resesif pada setiap pasangan alel. Contoh: tulis <code class="font-mono font-bold bg-white px-1 rounded">Bb</code> (bukan <code class="font-mono">bB</code>) atau <code class="font-mono font-bold bg-white px-1 rounded">BbKk</code>.</p>
+                    <p>• Kamu juga bisa mengklik tombol <strong>Isi Otomatis Sel</strong> jika ingin mengecek format penulisan.</p>
+                </div>
+            </div>
+
+            <!-- KOLOM KANAN: Area Kerja Teka-Teki (8 Kolom di Desktop) -->
+            <div class="lg:col-span-8 space-y-6">
+
+                <!-- LANGKAH 1: Penentuan Gamet (G1) -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-7 h-7 rounded-full bg-emerald-600 text-white font-bold text-sm flex items-center justify-center shadow-sm">1</span>
+                            <div>
+                                <h3 class="font-bold text-slate-900 text-sm sm:text-base">Tentukan Gamet Parental (G₁)</h3>
+                                <p class="text-xs text-slate-500">Pisahkan alel dari masing-masing induk sesuai Hukum Segregasi & Asortasi Bebas.</p>
+                            </div>
+                        </div>
+                        <button onclick="useHintGametes()" class="text-xs font-semibold text-teal-700 hover:text-teal-900 bg-teal-50 hover:bg-teal-100 px-3 py-1.5 rounded-lg border border-teal-200 transition">
+                            <i class="fa-solid fa-wand-magic-sparkles mr-1"></i>Bantu Gamet
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- Gamet Induk 1 -->
+                        <div class="p-3.5 rounded-xl bg-teal-50/40 border border-teal-200/70">
+                            <div class="text-xs font-bold text-teal-900 mb-2 flex items-center justify-between">
+                                <span>Gamet Induk 1 (<span id="g1ParentLabel" class="font-mono">BbKk</span>)</span>
+                                <span class="text-[11px] font-normal text-teal-700">Kolom Atas</span>
+                            </div>
+                            <div id="p1GameteInputs" class="grid grid-cols-4 gap-2">
+                                <!-- Input gamet P1 dirender via JS -->
+                            </div>
+                        </div>
+
+                        <!-- Gamet Induk 2 -->
+                        <div class="p-3.5 rounded-xl bg-indigo-50/40 border border-indigo-200/70">
+                            <div class="text-xs font-bold text-indigo-900 mb-2 flex items-center justify-between">
+                                <span>Gamet Induk 2 (<span id="g2ParentLabel" class="font-mono">BbKk</span>)</span>
+                                <span class="text-[11px] font-normal text-indigo-700">Baris Kiri</span>
+                            </div>
+                            <div id="p2GameteInputs" class="grid grid-cols-4 gap-2">
+                                <!-- Input gamet P2 dirender via JS -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- LANGKAH 2: Papan Catur Punnett (Punnett Square) -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-7 h-7 rounded-full bg-emerald-600 text-white font-bold text-sm flex items-center justify-center shadow-sm">2</span>
+                            <div>
+                                <h3 class="font-bold text-slate-900 text-sm sm:text-base">Lengkapi Diagram Punnett (Keturunan F₁/F₂)</h3>
+                                <p class="text-xs text-slate-500">Gabungkan gamet baris dan kolom. Lencana fenotipe akan muncul otomatis saat genotipe benar!</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="showHint()" class="text-xs font-semibold text-amber-800 hover:text-amber-950 bg-amber-50 hover:bg-amber-100 px-3 py-1.5 rounded-lg border border-amber-200 transition flex items-center gap-1.5">
+                                <i class="fa-regular fa-lightbulb"></i> Petunjuk
+                            </button>
+                            <button onclick="clearBoard()" class="text-xs font-semibold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg transition">
+                                <i class="fa-solid fa-rotate-left mr-1"></i>Reset
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Kontainer Responsif untuk Tabel Punnett -->
+                    <div class="overflow-x-auto pb-2">
+                        <div id="punnettContainer" class="min-w-full inline-block align-middle">
+                            <!-- Tabel Punnett dirender secara dinamis via JS -->
+                        </div>
+                    </div>
+
+                    <!-- Legenda Fenotipe Aktif -->
+                    <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2 text-xs">
+                        <span class="font-semibold text-slate-500 mr-1">Legenda Fenotipe:</span>
+                        <div id="phenotypeLegend" class="flex flex-wrap gap-2">
+                            <!-- Diisi via JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- LANGKAH 3: Tantangan Rasio Fenotipe -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5">
+                    <div class="flex items-center gap-2.5 mb-4">
+                        <span class="w-7 h-7 rounded-full bg-emerald-600 text-white font-bold text-sm flex items-center justify-center shadow-sm">3</span>
+                        <div>
+                            <h3 class="font-bold text-slate-900 text-sm sm:text-base">Tantangan Rasio Fenotipe Akhir</h3>
+                            <p class="text-xs text-slate-500">Hitung jumlah masing-masing fenotipe dari tabel Punnett di atas untuk menentukan rasio perbandingannya.</p>
+                        </div>
+                    </div>
+
+                    <div id="ratioChallengeContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+                        <!-- Input jumlah per fenotipe dirender via JS -->
+                    </div>
+
+                    <!-- Tombol Aksi Utama -->
+                    <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-3 border-t border-slate-100">
+                        <div class="text-xs text-slate-500">
+                            Pastikan langkah 1, 2, dan 3 terisi sebelum memeriksa jawaban.
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            <button onclick="checkAllAnswers()" class="flex-1 sm:flex-none px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md shadow-emerald-600/20 transition flex items-center justify-center gap-2 active:scale-[0.98]">
+                                <i class="fa-solid fa-check-double"></i>
+                                <span>Periksa Jawaban</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 mt-10 py-4 text-center text-xs text-slate-500">
+        GenetiLab — Media Pembelajaran Interaktif Biologi & Genetika Mendel
+    </footer>
+
+    <!-- LOGIKA JAVASCRIPT LENGKAP -->
+    <script>
+        /**
+         * DATA PRESET STUDI KASUS GENETIKA (MONOHIBRID & DIHIBRID)
+         * Setiap preset mencakup aturan dominansi, tipe pewarisan (dominan penuh / intermediet),
+         * genotipe parental, serta fungsi pemetaan fenotipe beserta ikon SVG/visual.
+         */
+        const PRESETS = {
+            mono: [
+                {
+                    id: 'mono_ercis_biji',
+                    name: '1. Ercis Mendel: Bentuk Biji (Bb × Bb)',
+                    title: 'Persilangan Monohibrid Kacang Ercis (Bentuk Biji)',
+                    inheritance: 'Dominan Penuh',
+                    description: 'Persilangan antara dua tanaman kacang ercis heterozigot berbiji bulat (Bb) untuk mengamati hukum segregasi Mendel.',
+                    p1: 'Bb',
+                    p2: 'Bb',
+                    loci: [
+                        { dom: 'B', rec: 'b', domTrait: 'Bulat', recTrait: 'Kisut' }
+                    ],
+                    modeType: 'dominant',
+                    phenotypes: [
+                        { key: 'Bulat', label: 'Biji Bulat', color: 'bg-emerald-100 text-emerald-800 border-emerald-300', icon: '🟢' },
+                        { key: 'Kisut', label: 'Biji Kisut', color: 'bg-amber-100 text-amber-800 border-amber-300', icon: '🥔' }
+                    ],
+                    evaluatePhenotype: (geno) => geno.includes('B') ? 'Bulat' : 'Kisut'
+                },
+                {
+                    id: 'mono_bunga_intermediet',
+                    name: '2. Bunga Pukul Empat: Intermediet (Mm × Mm)',
+                    title: 'Persilangan Intermediet Mirabilis jalapa',
+                    inheritance: 'Intermediet (Kodominansi)',
+                    description: 'Pada bunga pukul empat, alel merah (M) tidak dominan penuh terhadap putih (m), sehingga genotipe heterozigot (Mm) menghasilkan warna merah muda.',
+                    p1: 'Mm',
+                    p2: 'Mm',
+                    loci: [
+                        { dom: 'M', rec: 'm', domTrait: 'Merah', recTrait: 'Putih', interTrait: 'Merah Muda' }
+                    ],
+                    modeType: 'intermediate',
+                    phenotypes: [
+                        { key: 'Merah', label: 'Bunga Merah', color: 'bg-rose-100 text-rose-800 border-rose-300', icon: '🌺' },
+                        { key: 'Merah Muda', label: 'Merah Muda', color: 'bg-pink-100 text-pink-800 border-pink-300', icon: '🌸' },
+                        { key: 'Putih', label: 'Bunga Putih', color: 'bg-slate-100 text-slate-700 border-slate-300', icon: '🤍' }
+                    ],
+                    evaluatePhenotype: (geno) => {
+                        if (geno === 'MM') return 'Merah';
+                        if (geno === 'Mm') return 'Merah Muda';
+                        return 'Putih';
+                    }
+                },
+                {
+                    id: 'mono_testcross',
+                    name: '3. Uji Silang (Test Cross) Tinggi Tanaman (Tt × tt)',
+                    title: 'Uji Silang Tinggi Batang Kacang Ercis',
+                    inheritance: 'Dominan Penuh',
+                    description: 'Persilangan antara tanaman batang tinggi heterozigot (Tt) dengan tanaman batang pendek homozigot resesif (tt).',
+                    p1: 'Tt',
+                    p2: 'tt',
+                    loci: [
+                        { dom: 'T', rec: 't', domTrait: 'Batang Tinggi', recTrait: 'Batang Pendek' }
+                    ],
+                    modeType: 'dominant',
+                    phenotypes: [
+                        { key: 'Batang Tinggi', label: 'Batang Tinggi', color: 'bg-teal-100 text-teal-800 border-teal-300', icon: '🌿' },
+                        { key: 'Batang Pendek', label: 'Batang Pendek', color: 'bg-orange-100 text-orange-800 border-orange-300', icon: '🌱' }
+                    ],
+                    evaluatePhenotype: (geno) => geno.includes('T') ? 'Batang Tinggi' : 'Batang Pendek'
+                },
+                {
+                    id: 'mono_marmut',
+                    name: '4. Warna Bulu Marmut (Hh × Hh)',
+                    title: 'Pewarisan Warna Rambut Marmut',
+                    inheritance: 'Dominan Penuh',
+                    description: 'Rambut hitam (H) dominan terhadap rambut putih/albino (h). Tentukan kemungkinan keturunan dari dua induk hitam heterozigot.',
+                    p1: 'Hh',
+                    p2: 'Hh',
+                    loci: [
+                        { dom: 'H', rec: 'h', domTrait: 'Bulu Hitam', recTrait: 'Bulu Putih' }
+                    ],
+                    modeType: 'dominant',
+                    phenotypes: [
+                        { key: 'Bulu Hitam', label: 'Bulu Hitam', color: 'bg-slate-800 text-white border-slate-900', icon: '🐹' },
+                        { key: 'Bulu Putih', label: 'Bulu Putih', color: 'bg-slate-100 text-slate-800 border-slate-300', icon: '🐇' }
+                    ],
+                    evaluatePhenotype: (geno) => geno.includes('H') ? 'Bulu Hitam' : 'Bulu Putih'
+                }
+            ],
+            di: [
+                {
+                    id: 'di_ercis_klasik',
+                    name: '1. Ercis Mendel Klasik: Bentuk & Warna (BbKk × BbKk)',
+                    title: 'Persilangan Dihibrid Klasik Mendel (9 : 3 : 3 : 1)',
+                    inheritance: 'Dominan Penuh (2 Sifat)',
+                    description: 'Persilangan sesama keturunan F₁ kacang ercis berbiji Bulat Kuning heterozigot (BbKk) untuk membuktikan Hukum Asortasi Bebas.',
+                    p1: 'BbKk',
+                    p2: 'BbKk',
+                    loci: [
+                        { dom: 'B', rec: 'b', domTrait: 'Bulat', recTrait: 'Kisut' },
+                        { dom: 'K', rec: 'k', domTrait: 'Kuning', recTrait: 'Hijau' }
+                    ],
+                    modeType: 'dominant',
+                    phenotypes: [
+                        { key: 'Bulat Kuning', label: 'Bulat Kuning', color: 'bg-amber-100 text-amber-900 border-amber-300', icon: '🟡' },
+                        { key: 'Bulat Hijau', label: 'Bulat Hijau', color: 'bg-emerald-100 text-emerald-900 border-emerald-300', icon: '🟢' },
+                        { key: 'Kisut Kuning', label: 'Kisut Kuning', color: 'bg-orange-100 text-orange-900 border-orange-300', icon: '🟠' },
+                        { key: 'Kisut Hijau', label: 'Kisut Hijau', color: 'bg-teal-100 text-teal-900 border-teal-300', icon: '🫛' }
+                    ],
+                    evaluatePhenotype: (geno) => {
+                        const bentuk = geno.includes('B') ? 'Bulat' : 'Kisut';
+                        const warna = geno.includes('K') ? 'Kuning' : 'Hijau';
+                        return `${bentuk} ${warna}`;
+                    }
+                },
+                {
+                    id: 'di_mangga',
+                    name: '2. Mangga Unggul: Ukuran & Rasa (BbMm × Bbmm)',
+                    title: 'Pemuliaan Tanaman Mangga (Besar Manis × Besar Asam)',
+                    inheritance: 'Dominan Penuh (2 Sifat)',
+                    description: 'Buah besar (B) dominan atas kecil (b), dan rasa manis (M) dominan atas asam (m). Silangkan mangga BbMm dengan Bbmm.',
+                    p1: 'BbMm',
+                    p2: 'Bbmm',
+                    loci: [
+                        { dom: 'B', rec: 'b', domTrait: 'Buah Besar', recTrait: 'Buah Kecil' },
+                        { dom: 'M', rec: 'm', domTrait: 'Rasa Manis', recTrait: 'Rasa Asam' }
+                    ],
+                    modeType: 'dominant',
+                    phenotypes: [
+                        { key: 'Buah Besar Rasa Manis', label: 'Besar Manis', color: 'bg-emerald-100 text-emerald-900 border-emerald-300', icon: '🥭' },
+                        { key: 'Buah Besar Rasa Asam', label: 'Besar Asam', color: 'bg-lime-100 text-lime-900 border-lime-300', icon: '🍏' },
+                        { key: 'Buah Kecil Rasa Manis', label: 'Kecil Manis', color: 'bg-amber-100 text-amber-900 border-amber-300', icon: '🍊' },
+                        { key: 'Buah Kecil Rasa Asam', label: 'Kecil Asam', color: 'bg-slate-100 text-slate-800 border-slate-300', icon: '🍋' }
+                    ],
+                    evaluatePhenotype: (geno) => {
+                        const ukuran = geno.includes('B') ? 'Buah Besar' : 'Buah Kecil';
+                        const rasa = geno.includes('M') ? 'Rasa Manis' : 'Rasa Asam';
+                        return `${ukuran} ${rasa}`;
+                    }
+                },
+                {
+                    id: 'di_testcross',
+                    name: '3. Uji Silang Dihibrid (BbKk × bbkk)',
+                    title: 'Test Cross Kacang Ercis Dihibrid',
+                    inheritance: 'Dominan Penuh (2 Sifat)',
+                    description: 'Persilangan antara individu heterozigot ganda (BbKk) dengan individu homozigot resesif ganda (bbkk).',
+                    p1: 'BbKk',
+                    p2: 'bbkk',
+                    loci: [
+                        { dom: 'B', rec: 'b', domTrait: 'Bulat', recTrait: 'Kisut' },
+                        { dom: 'K', rec: 'k', domTrait: 'Kuning', recTrait: 'Hijau' }
+                    ],
+                    modeType: 'dominant',
+                    phenotypes: [
+                        { key: 'Bulat Kuning', label: 'Bulat Kuning', color: 'bg-amber-100 text-amber-900 border-amber-300', icon: '🟡' },
+                        { key: 'Bulat Hijau', label: 'Bulat Hijau', color: 'bg-emerald-100 text-emerald-900 border-emerald-300', icon: '🟢' },
+                        { key: 'Kisut Kuning', label: 'Kisut Kuning', color: 'bg-orange-100 text-orange-900 border-orange-300', icon: '🟠' },
+                        { key: 'Kisut Hijau', label: 'Kisut Hijau', color: 'bg-teal-100 text-teal-900 border-teal-300', icon: '🫛' }
+                    ],
+                    evaluatePhenotype: (geno) => {
+                        const bentuk = geno.includes('B') ? 'Bulat' : 'Kisut';
+                        const warna = geno.includes('K') ? 'Kuning' : 'Hijau';
+                        return `${bentuk} ${warna}`;
+                    }
+                }
+            ]
+        };
+
+        // STATE APLIKASI
+        let state = {
+            mode: 'mono', // 'mono' | 'di'
+            currentCase: null,
+            score: 0,
+            streak: 0,
+            solvedCurrent: false,
+            expectedP1Gametes: [],
+            expectedP2Gametes: [],
+            expectedGrid: [], // array 2D genotipe standar
+            expectedCounts: {} // map fenotipe -> jumlah sel
+        };
+
+        /**
+         * Menormalkan penulisan genotipe agar huruf kapital (dominan) selalu berada di depan
+         * dalam setiap lokus. Contoh: 'bBkK' -> 'BbKk', 'bB' -> 'Bb'.
+         */
+        function normalizeGenotype(raw, loci) {
+            if (!raw) return '';
+            const clean = raw.trim().replace(/\s+/g, '');
+            if (loci.length === 1) {
+                if (clean.length !== 2) return clean;
+                const chars = clean.split('');
+                // Urutkan agar huruf besar (kode ASCII lebih kecil) di depan jika hurufnya sama
+                chars.sort((a, b) => {
+                    if (a.toLowerCase() === b.toLowerCase()) {
+                        return a < b ? -1 : (a > b ? 1 : 0);
+                    }
+                    return 0;
+                });
+                return chars.join('');
+            } else {
+                if (clean.length !== 4) return clean;
+                // Kelompokkan berdasarkan lokus pertama dan kedua
+                const l1 = loci[0];
+                const l2 = loci[1];
+                const g1 = [];
+                const g2 = [];
+                for (const ch of clean) {
+                    if (ch === l1.dom || ch === l1.rec) g1.push(ch);
+                    else if (ch === l2.dom || ch === l2.rec) g2.push(ch);
+                    else return clean; // karakter tidak valid
+                }
+                if (g1.length !== 2 || g2.length !== 2) return clean;
+                g1.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+                g2.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+                return g1.join('') + g2.join('');
+            }
+        }
+
+        /**
+         * Menghasilkan gamet standar (2 gamet untuk monohibrid, 4 gamet untuk dihibrid)
+         * guna mengisi papan Punnett 2x2 atau 4x4 secara konsisten.
+         */
+        function computeGametes(parentGenotype, mode) {
+            if (mode === 'mono') {
+                return [parentGenotype[0], parentGenotype[1]];
+            } else {
+                // Dihibrid: FOIL (First, Outer, Inner, Last)
+                const a1 = parentGenotype[0], a2 = parentGenotype[1];
+                const b1 = parentGenotype[2], b2 = parentGenotype[3];
+                return [
+                    a1 + b1,
+                    a1 + b2,
+                    a2 + b1,
+                    a2 + b2
+                ];
+            }
+        }
+
+        /**
+         * Menggabungkan dua gamet (misal 'BK' dan 'bk') menjadi genotipe terurut ('BbKk')
+         */
+        function combineGametes(g1, g2, loci) {
+            if (loci.length === 1) {
+                return normalizeGenotype(g1 + g2, loci);
+            } else {
+                const raw = g1[0] + g2[0] + g1[1] + g2[1];
+                return normalizeGenotype(raw, loci);
+            }
+        }
+
+        /**
+         * Mengubah mode antara Monohibrid dan Dihibrid
+         */
+        function setMode(newMode) {
+            state.mode = newMode;
+            const btnMono = document.getElementById('btnModeMono');
+            const btnDi = document.getElementById('btnModeDi');
+
+            if (newMode === 'mono') {
+                btnMono.className = 'flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-emerald-600 text-white shadow-sm';
+                btnDi.className = 'flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-slate-900';
+            } else {
+                btnDi.className = 'flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-emerald-600 text-white shadow-sm';
+                btnMono.className = 'flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-slate-900';
+            }
+
+            populatePresetDropdown();
+            loadCase(PRESETS[newMode][0]);
+        }
+
+        /**
+         * Mengisi dropdown pilihan studi kasus sesuai mode aktif
+         */
+        function populatePresetDropdown() {
+            const select = document.getElementById('presetSelect');
+            select.innerHTML = '';
+            PRESETS[state.mode].forEach((preset, idx) => {
+                const opt = document.createElement('option');
+                opt.value = idx;
+                opt.textContent = preset.name;
+                select.appendChild(opt);
+            });
+        }
+
+        function loadSelectedPreset() {
+            const idx = document.getElementById('presetSelect').value;
+            loadCase(PRESETS[state.mode][idx]);
+        }
+
+        /**
+         * Membuat teka-teki persilangan acak berdasarkan template lokus yang ada
+         */
+        function generateRandomPuzzle() {
+            hideFeedback();
+            if (state.mode === 'mono') {
+                const traitPool = [
+                    { dom: 'B', rec: 'b', domTrait: 'Biji Bulat', recTrait: 'Biji Kisut', icons: ['🟢', '🥔'] },
+                    { dom: 'U', rec: 'u', domTrait: 'Bunga Ungu', recTrait: 'Bunga Putih', icons: ['🪻', '🤍'] },
+                    { dom: 'H', rec: 'h', domTrait: 'Polong Hijau', recTrait: 'Polong Kuning', icons: ['🫛', '🍌'] },
+                    { dom: 'T', rec: 't', domTrait: 'Batang Tinggi', recTrait: 'Batang Pendek', icons: ['🌿', '🌱'] }
+                ];
+                const chosen = traitPool[Math.floor(Math.random() * traitPool.length)];
+                const genoOptions = [
+                    chosen.dom + chosen.dom,
+                    chosen.dom + chosen.rec,
+                    chosen.dom + chosen.rec, // bobot lebih besar untuk heterozigot
+                    chosen.rec + chosen.rec
+                ];
+                let p1 = genoOptions[Math.floor(Math.random() * genoOptions.length)];
+                let p2 = genoOptions[Math.floor(Math.random() * genoOptions.length)];
+                // Hindari persilangan homozigot yang terlalu monoton jika keduanya sama-sama resesif
+                if (p1 === chosen.rec + chosen.rec && p2 === chosen.rec + chosen.rec) {
+                    p1 = chosen.dom + chosen.rec;
+                }
+
+                const customCase = {
+                    id: 'random_mono_' + Date.now(),
+                    name: 'Soal Acak Monohibrid',
+                    title: `Teka-Teki Acak: ${chosen.domTrait} vs ${chosen.recTrait}`,
+                    inheritance: 'Dominan Penuh',
+                    description: `Persilangan acak antara induk bergenotipe ${p1} dengan induk bergenotipe ${p2}. Tentukan gamet, papan Punnett, dan rasio fenotipenya!`,
+                    p1,
+                    p2,
+                    loci: [{ dom: chosen.dom, rec: chosen.rec, domTrait: chosen.domTrait, recTrait: chosen.recTrait }],
+                    modeType: 'dominant',
+                    phenotypes: [
+                        { key: chosen.domTrait, label: chosen.domTrait, color: 'bg-emerald-100 text-emerald-900 border-emerald-300', icon: chosen.icons[0] },
+                        { key: chosen.recTrait, label: chosen.recTrait, color: 'bg-amber-100 text-amber-900 border-amber-300', icon: chosen.icons[1] }
+                    ],
+                    evaluatePhenotype: (g) => g.includes(chosen.dom) ? chosen.domTrait : chosen.recTrait
+                };
+                loadCase(customCase);
+            } else {
+                const pairPool = [
+                    {
+                        l1: { dom: 'B', rec: 'b', domTrait: 'Bulat', recTrait: 'Kisut' },
+                        l2: { dom: 'K', rec: 'k', domTrait: 'Kuning', recTrait: 'Hijau' },
+                        icons: ['🟡', '🟢', '🟠', '🫛']
+                    },
+                    {
+                        l1: { dom: 'T', rec: 't', domTrait: 'Tinggi', recTrait: 'Pendek' },
+                        l2: { dom: 'U', rec: 'u', domTrait: 'Ungu', recTrait: 'Putih' },
+                        icons: ['🪻', '🌿', '🌸', '🌱']
+                    }
+                ];
+                const chosen = pairPool[Math.floor(Math.random() * pairPool.length)];
+                const l1Opts = [chosen.l1.dom + chosen.l1.dom, chosen.l1.dom + chosen.l1.rec, chosen.l1.rec + chosen.l1.rec];
+                const l2Opts = [chosen.l2.dom + chosen.l2.dom, chosen.l2.dom + chosen.l2.rec, chosen.l2.rec + chosen.l2.rec];
+
+                const p1 = l1Opts[Math.floor(Math.random() * 2)] + l2Opts[1]; // pastikan ada variasi
+                const p2 = l1Opts[1] + l2Opts[Math.floor(Math.random() * 3)];
+
+                const customCase = {
+                    id: 'random_di_' + Date.now(),
+                    name: 'Soal Acak Dihibrid',
+                    title: `Teka-Teki Dihibrid Acak (${p1} × ${p2})`,
+                    inheritance: 'Dominan Penuh (2 Sifat)',
+                    description: `Persilangan acak dua sifat beda antara induk ${p1} dan ${p2}. Lengkapi ke-16 kotak Punnett dan hitung rasio fenotipenya.`,
+                    p1,
+                    p2,
+                    loci: [chosen.l1, chosen.l2],
+                    modeType: 'dominant',
+                    phenotypes: [
+                        { key: `${chosen.l1.domTrait} ${chosen.l2.domTrait}`, label: `${chosen.l1.domTrait} ${chosen.l2.domTrait}`, color: 'bg-amber-100 text-amber-900 border-amber-300', icon: chosen.icons[0] },
+                        { key: `${chosen.l1.domTrait} ${chosen.l2.recTrait}`, label: `${chosen.l1.domTrait} ${chosen.l2.recTrait}`, color: 'bg-emerald-100 text-emerald-900 border-emerald-300', icon: chosen.icons[1] },
+                        { key: `${chosen.l1.recTrait} ${chosen.l2.domTrait}`, label: `${chosen.l1.recTrait} ${chosen.l2.domTrait}`, color: 'bg-orange-100 text-orange-900 border-orange-300', icon: chosen.icons[2] },
+                        { key: `${chosen.l1.recTrait} ${chosen.l2.recTrait}`, label: `${chosen.l1.recTrait} ${chosen.l2.recTrait}`, color: 'bg-teal-100 text-teal-900 border-teal-300', icon: chosen.icons[3] }
+                    ],
+                    evaluatePhenotype: (g) => {
+                        const t1 = g.includes(chosen.l1.dom) ? chosen.l1.domTrait : chosen.l1.recTrait;
+                        const t2 = g.includes(chosen.l2.dom) ? chosen.l2.domTrait : chosen.l2.recTrait;
+                        return `${t1} ${t2}`;
+                    }
+                };
+                loadCase(customCase);
+            }
+        }
+
+        /**
+         * Memuat studi kasus ke antarmuka dan menghitung kunci jawaban di memori
+         */
+        function loadCase(caseData) {
+            state.currentCase = caseData;
+            state.solvedCurrent = false;
+            hideFeedback();
+
+            // Hitung gamet & kunci jawaban grid
+            state.expectedP1Gametes = computeGametes(caseData.p1, state.mode);
+            state.expectedP2Gametes = computeGametes(caseData.p2, state.mode);
+
+            const rows = state.expectedP2Gametes.length;
+            const cols = state.expectedP1Gametes.length;
+            state.expectedGrid = [];
+            state.expectedCounts = {};
+            caseData.phenotypes.forEach(p => state.expectedCounts[p.key] = 0);
+
+            for (let r = 0; r < rows; r++) {
+                const rowArr = [];
+                for (let c = 0; c < cols; c++) {
+                    const childGeno = combineGametes(state.expectedP1Gametes[c], state.expectedP2Gametes[r], caseData.loci);
+                    rowArr.push(childGeno);
+                    const phenoKey = caseData.evaluatePhenotype(childGeno);
+                    state.expectedCounts[phenoKey] = (state.expectedCounts[phenoKey] || 0) + 1;
+                }
+                state.expectedGrid.push(rowArr);
+            }
+
+            renderParentalPanel();
+            renderGameteInputs();
+            renderPunnettGrid();
+            renderRatioInputs();
+        }
+
+        /**
+         * Merender Panel Informasi Parental (Kiri)
+         */
+        function renderParentalPanel() {
+            const c = state.currentCase;
+            document.getElementById('caseTitle').textContent = c.title;
+            document.getElementById('caseDescription').textContent = c.description;
+            document.getElementById('inheritanceBadge').textContent = c.inheritance;
+
+            const p1PhenoKey = c.evaluatePhenotype(c.p1);
+            const p2PhenoKey = c.evaluatePhenotype(c.p2);
+            const p1Meta = c.phenotypes.find(p => p.key === p1PhenoKey) || c.phenotypes[0];
+            const p2Meta = c.phenotypes.find(p => p.key === p2PhenoKey) || c.phenotypes[0];
+
+            document.getElementById('p1Phenotype').textContent = p1Meta.label;
+            document.getElementById('p1Genotype').textContent = c.p1;
+            document.getElementById('p1Visual').innerHTML = `<span class="w-11 h-11 rounded-xl ${p1Meta.color} border flex items-center justify-center text-2xl shadow-sm">${p1Meta.icon}</span>`;
+
+            document.getElementById('p2Phenotype').textContent = p2Meta.label;
+            document.getElementById('p2Genotype').textContent = c.p2;
+            document.getElementById('p2Visual').innerHTML = `<span class="w-11 h-11 rounded-xl ${p2Meta.color} border flex items-center justify-center text-2xl shadow-sm">${p2Meta.icon}</span>`;
+
+            document.getElementById('g1ParentLabel').textContent = c.p1;
+            document.getElementById('g2ParentLabel').textContent = c.p2;
+
+            // Aturan Alel
+            const rulesList = document.getElementById('alleleRulesList');
+            rulesList.innerHTML = '';
+            c.loci.forEach(locus => {
+                const li1 = document.createElement('li');
+                li1.className = 'flex items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200/70';
+                li1.innerHTML = `<span class="font-mono font-bold text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded text-xs">${locus.dom}</span> <span>= <strong>${locus.domTrait}</strong> (${c.modeType === 'intermediate' ? 'alel merah' : 'dominan'})</span>`;
+                rulesList.appendChild(li1);
+
+                const li2 = document.createElement('li');
+                li2.className = 'flex items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200/70';
+                li2.innerHTML = `<span class="font-mono font-bold text-slate-700 bg-slate-200 px-1.5 py-0.5 rounded text-xs">${locus.rec}</span> <span>= <strong>${locus.recTrait}</strong> (${c.modeType === 'intermediate' ? 'alel putih' : 'resesif'})</span>`;
+                rulesList.appendChild(li2);
+
+                if (locus.interTrait) {
+                    const li3 = document.createElement('li');
+                    li3.className = 'flex items-center gap-2 bg-pink-50 px-3 py-1.5 rounded-lg border border-pink-200/70 text-pink-900';
+                    li3.innerHTML = `<span class="font-mono font-bold text-pink-700 bg-pink-100 px-1.5 py-0.5 rounded text-xs">${locus.dom}${locus.rec}</span> <span>= <strong>${locus.interTrait}</strong> (intermediet)</span>`;
+                    rulesList.appendChild(li3);
+                }
+            });
+
+            // Legenda Fenotipe
+            const legend = document.getElementById('phenotypeLegend');
+            legend.innerHTML = '';
+            c.phenotypes.forEach(p => {
+                const badge = document.createElement('span');
+                badge.className = `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border font-medium ${p.color}`;
+                badge.innerHTML = `<span>${p.icon}</span><span>${p.label}</span>`;
+                legend.appendChild(badge);
+            });
+        }
+
+        /**
+         * Merender Kotak Input Gamet (Langkah 1)
+         */
+        function renderGameteInputs() {
+            const count = state.mode === 'mono' ? 2 : 4;
+            const maxLen = state.mode === 'mono' ? 1 : 2;
+            const p1Container = document.getElementById('p1GameteInputs');
+            const p2Container = document.getElementById('p2GameteInputs');
+
+            p1Container.className = `grid ${state.mode === 'mono' ? 'grid-cols-2' : 'grid-cols-4'} gap-2`;
+            p2Container.className = `grid ${state.mode === 'mono' ? 'grid-cols-2' : 'grid-cols-4'} gap-2`;
+            p1Container.innerHTML = '';
+            p2Container.innerHTML = '';
+
+            for (let i = 0; i < count; i++) {
+                // Input Gamet P1
+                const inp1 = document.createElement('input');
+                inp1.type = 'text';
+                inp1.maxLength = maxLen;
+                inp1.id = `gamete_p1_${i}`;
+                inp1.placeholder = state.mode === 'mono' ? 'B' : 'BK';
+                inp1.autocomplete = 'off';
+                inp1.className = 'punnett-input w-full text-center font-mono font-bold text-sm sm:text-base py-2 px-1 rounded-lg border-2 border-teal-200 bg-white text-teal-950 transition';
+                inp1.addEventListener('input', (e) => syncGameteHeader(1, i, e.target.value));
+                p1Container.appendChild(inp1);
+
+                // Input Gamet P2
+                const inp2 = document.createElement('input');
+                inp2.type = 'text';
+                inp2.maxLength = maxLen;
+                inp2.id = `gamete_p2_${i}`;
+                inp2.placeholder = state.mode === 'mono' ? 'b' : 'bk';
+                inp2.autocomplete = 'off';
+                inp2.className = 'punnett-input w-full text-center font-mono font-bold text-sm sm:text-base py-2 px-1 rounded-lg border-2 border-indigo-200 bg-white text-indigo-950 transition';
+                inp2.addEventListener('input', (e) => syncGameteHeader(2, i, e.target.value));
+                p2Container.appendChild(inp2);
+            }
+        }
+
+        /**
+         * Menyinkronkan ketikan gamet pada Langkah 1 ke header tabel Punnett Langkah 2 secara real-time
+         */
+        function syncGameteHeader(parentNum, index, val) {
+            const headerEl = document.getElementById(`punnett_header_p${parentNum}_${index}`);
+            if (headerEl) {
+                headerEl.textContent = val.trim() || '?';
+            }
+        }
+
+        /**
+         * Merender Tabel Catur Punnett 2x2 atau 4x4 (Langkah 2)
+         */
+        function renderPunnettGrid() {
+            const size = state.mode === 'mono' ? 2 : 4;
+            const maxLen = state.mode === 'mono' ? 2 : 4;
+            const container = document.getElementById('punnettContainer');
+
+            let html = `<table class="w-full border-collapse table-fixed">
+                <thead>
+                    <tr>
+                        <th class="w-20 sm:w-24 p-2 bg-slate-100 border border-slate-300 rounded-tl-xl text-xs font-bold text-slate-500">
+                            <div class="flex flex-col items-center leading-tight">
+                                <span class="text-teal-700">♂ Atas</span>
+                                <span class="text-slate-300 my-0.5">×</span>
+                                <span class="text-indigo-700">♀ Kiri</span>
+                            </div>
+                        </th>`;
+
+            for (let c = 0; c < size; c++) {
+                html += `
+                    <th class="p-2 bg-teal-50 border border-slate-300 text-center">
+                        <span class="block text-[10px] uppercase tracking-wider text-teal-600 font-semibold">Gamet ${c + 1}</span>
+                        <span id="punnett_header_p1_${c}" class="font-mono font-extrabold text-base sm:text-lg text-teal-900">?</span>
+                    </th>`;
+            }
+
+            html += `</tr></thead><tbody>`;
+
+            for (let r = 0; r < size; r++) {
+                html += `<tr>
+                    <th class="p-2 bg-indigo-50 border border-slate-300 text-center">
+                        <span class="block text-[10px] uppercase tracking-wider text-indigo-600 font-semibold">Gamet ${r + 1}</span>
+                        <span id="punnett_header_p2_${r}" class="font-mono font-extrabold text-base sm:text-lg text-indigo-900">?</span>
+                    </th>`;
+
+                for (let c = 0; c < size; c++) {
+                    html += `
+                        <td id="cell_wrapper_${r}_${c}" class="p-2 border border-slate-300 bg-white transition-colors align-top">
+                            <div class="flex flex-col items-center gap-1.5">
+                                <input type="text"
+                                    id="cell_${r}_${c}"
+                                    maxlength="${maxLen}"
+                                    autocomplete="off"
+                                    placeholder="${state.mode === 'mono' ? 'Bb' : 'BbKk'}"
+                                    oninput="handleCellInput(${r}, ${c}, this.value)"
+                                    class="punnett-input w-full text-center font-mono font-bold text-sm sm:text-base py-1.5 px-1 rounded-lg border border-slate-300 bg-slate-50/60 text-slate-900 transition">
+                                <div id="badge_${r}_${c}" class="min-h-[24px] flex items-center justify-center text-center">
+                                    <span class="text-[10px] text-slate-400 italic">Menunggu...</span>
+                                </div>
+                            </div>
+                        </td>`;
+                }
+                html += `</tr>`;
+            }
+
+            html += `</tbody></table>`;
+            container.innerHTML = html;
+        }
+
+        /**
+         * Menangani input sel Punnett secara langsung: menampilkan lencana fenotipe otomatis
+         * jika genotipe yang diketik valid sesuai aturan lokus.
+         */
+        function handleCellInput(r, c, rawVal) {
+            const loci = state.currentCase.loci;
+            const normalized = normalizeGenotype(rawVal, loci);
+            const badgeEl = document.getElementById(`badge_${r}_${c}`);
+            const inputEl = document.getElementById(`cell_${r}_${c}`);
+
+            // Reset warna validasi saat pengguna mengetik ulang
+            inputEl.classList.remove('border-emerald-500', 'bg-emerald-50', 'border-rose-500', 'bg-rose-50');
+
+            const expectedLen = state.mode === 'mono' ? 2 : 4;
+            if (normalized.length === expectedLen && isValidGenotypeChars(normalized, loci)) {
+                const phenoKey = state.currentCase.evaluatePhenotype(normalized);
+                const phenoMeta = state.currentCase.phenotypes.find(p => p.key === phenoKey);
+                if (phenoMeta) {
+                    badgeEl.innerHTML = `
+                        <span class="animate-pop inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border ${phenoMeta.color} leading-tight">
+                            <span>${phenoMeta.icon}</span>
+                            <span class="truncate max-w-[90px] sm:max-w-none">${phenoMeta.label}</span>
+                        </span>`;
+                    return;
+                }
+            }
+
+            badgeEl.innerHTML = `<span class="text-[10px] text-slate-400 italic">Menunggu...</span>`;
+        }
+
+        function isValidGenotypeChars(geno, loci) {
+            const allowed = new Set();
+            loci.forEach(l => {
+                allowed.add(l.dom);
+                allowed.add(l.rec);
+            });
+            for (const ch of geno) {
+                if (!allowed.has(ch)) return false;
+            }
+            return true;
+        }
+
+        /**
+         * Merender Input Rasio Fenotipe Akhir (Langkah 3)
+         */
+        function renderRatioInputs() {
+            const container = document.getElementById('ratioChallengeContainer');
+            container.innerHTML = '';
+
+            state.currentCase.phenotypes.forEach((p, idx) => {
+                const card = document.createElement('div');
+                card.className = 'p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 flex flex-col justify-between gap-2';
+                card.innerHTML = `
+                    <div class="flex items-center gap-2">
+                        <span class="text-xl">${p.icon}</span>
+                        <span class="text-xs font-bold text-slate-800 leading-snug">${p.label}</span>
+                    </div>
+                    <div class="flex items-center gap-2 mt-1">
+                        <label for="ratio_input_${idx}" class="text-xs text-slate-500 font-medium">Jumlah:</label>
+                        <input type="number" min="0" max="16" id="ratio_input_${idx}" data-pheno="${p.key}" placeholder="0"
+                            class="punnett-input w-full font-mono font-bold text-center text-base py-1.5 px-2 rounded-lg border border-slate-300 bg-white text-slate-900">
+                    </div>`;
+                container.appendChild(card);
+            });
+        }
+
+        /**
+         * Fitur Bantuan: Mengisi Gamet Parental secara otomatis dengan sedikit pengurangan poin
+         */
+        function useHintGametes() {
+            state.expectedP1Gametes.forEach((g, i) => {
+                const el = document.getElementById(`gamete_p1_${i}`);
+                el.value = g;
+                el.classList.add('border-emerald-500', 'bg-emerald-50');
+                syncGameteHeader(1, i, g);
+            });
+            state.expectedP2Gametes.forEach((g, i) => {
+                const el = document.getElementById(`gamete_p2_${i}`);
+                el.value = g;
+                el.classList.add('border-emerald-500', 'bg-emerald-50');
+                syncGameteHeader(2, i, g);
+            });
+            showFeedback('info', 'Gamet Parental Terisi!', 'Perhatikan bagaimana alel dipisahkan dari setiap induk. Sekarang gabungkan gamet baris dan kolom ke dalam papan Punnett.');
+        }
+
+        /**
+         * Fitur Petunjuk Kontekstual: Mengisi satu sel yang masih kosong/salah dan memberikan penjelasan
+         */
+        function showHint() {
+            // Cek apakah gamet belum diisi
+            const g1First = document.getElementById('gamete_p1_0').value.trim();
+            if (!g1First) {
+                showFeedback('info', 'Petunjuk Langkah 1 (Gamet)', `Mulailah dengan memisahkan alel induk ${state.currentCase.p1} menjadi gamet-gamet tunggal (${state.expectedP1Gametes.join(', ')}) pada kotak Induk 1.`);
+                return;
+            }
+
+            // Cari sel Punnett pertama yang kosong atau salah
+            const size = state.mode === 'mono' ? 2 : 4;
+            for (let r = 0; r < size; r++) {
+                for (let c = 0; c < size; c++) {
+                    const inp = document.getElementById(`cell_${r}_${c}`);
+                    const norm = normalizeGenotype(inp.value, state.currentCase.loci);
+                    const expected = state.expectedGrid[r][c];
+                    if (norm !== expected) {
+                        inp.value = expected;
+                        handleCellInput(r, c, expected);
+                        inp.classList.add('border-amber-400', 'bg-amber-50');
+                        showFeedback(
+                            'info',
+                            `Petunjuk Sel Baris ${r + 1}, Kolom ${c + 1}`,
+                            `Menggabungkan gamet kolom "${state.expectedP1Gametes[c]}" dan gamet baris "${state.expectedP2Gametes[r]}" menghasilkan genotipe ${expected}.`
+                        );
+                        return;
+                    }
+                }
+            }
+
+            // Jika semua sel Punnett sudah benar, beri petunjuk rasio
+            const ratioSummary = state.currentCase.phenotypes
+                .map(p => `${p.label}: ${state.expectedCounts[p.key]}`)
+                .join(' | ');
+            showFeedback('info', 'Petunjuk Langkah 3 (Rasio Fenotipe)', `Semua kotak Punnett sudah tepat! Hitung setiap lencana fenotipe di papan: ${ratioSummary}.`);
+        }
+
+        /**
+         * Membersihkan seluruh papan kerja saat ini
+         */
+        function clearBoard() {
+            hideFeedback();
+            loadCase(state.currentCase);
+        }
+
+        /**
+         * Memvalidasi seluruh jawaban pengguna (Gamet, Grid Punnett, dan Rasio Fenotipe)
+         */
+        function checkAllAnswers() {
+            const size = state.mode === 'mono' ? 2 : 4;
+            const loci = state.currentCase.loci;
+            let allCorrect = true;
+            let gameteErrors = 0;
+            let cellErrors = 0;
+            let ratioErrors = 0;
+
+            // 1. Validasi Gamet (memeriksa kecocokan himpunan gamet atau urutan standar)
+            const userP1 = [];
+            const userP2 = [];
+            for (let i = 0; i < size; i++) {
+                userP1.push(document.getElementById(`gamete_p1_${i}`).value.trim());
+                userP2.push(document.getElementById(`gamete_p2_${i}`).value.trim());
+            }
+
+            // Validasi per input gamet terhadap expected
+            for (let i = 0; i < size; i++) {
+                const el1 = document.getElementById(`gamete_p1_${i}`);
+                const el2 = document.getElementById(`gamete_p2_${i}`);
+
+                if (userP1[i] === state.expectedP1Gametes[i]) {
+                    markInputState(el1, true);
+                } else {
+                    markInputState(el1, false);
+                    gameteErrors++;
+                    allCorrect = false;
+                }
+
+                if (userP2[i] === state.expectedP2Gametes[i]) {
+                    markInputState(el2, true);
+                } else {
+                    markInputState(el2, false);
+                    gameteErrors++;
+                    allCorrect = false;
+                }
+            }
+
+            // 2. Validasi Sel Punnett
+            for (let r = 0; r < size; r++) {
+                for (let c = 0; c < size; c++) {
+                    const inp = document.getElementById(`cell_${r}_${c}`);
+                    const norm = normalizeGenotype(inp.value, loci);
+                    const expected = state.expectedGrid[r][c];
+
+                    if (norm === expected) {
+                        inp.value = expected; // rapikan kapitalisasi otomatis
+                        handleCellInput(r, c, expected);
+                        markInputState(inp, true);
+                    } else {
+                        markInputState(inp, false);
+                        cellErrors++;
+                        allCorrect = false;
+                    }
+                }
+            }
+
+            // 3. Validasi Rasio Fenotipe
+            state.currentCase.phenotypes.forEach((p, idx) => {
+                const inp = document.getElementById(`ratio_input_${idx}`);
+                const userVal = parseInt(inp.value, 10);
+                const expectedVal = state.expectedCounts[p.key];
+
+                if (!isNaN(userVal) && userVal === expectedVal) {
+                    markInputState(inp, true);
+                } else {
+                    markInputState(inp, false);
+                    ratioErrors++;
+                    allCorrect = false;
+                }
+            });
+
+            // Tampilkan Hasil Evaluasi
+            if (allCorrect) {
+                if (!state.solvedCurrent) {
+                    const points = state.mode === 'mono' ? 100 : 250;
+                    state.score += points;
+                    state.streak += 1;
+                    state.solvedCurrent = true;
+                    updateScoreboard();
+                }
+
+                const ratioString = state.currentCase.phenotypes
+                    .map(p => state.expectedCounts[p.key])
+                    .join(' : ');
+
+                showFeedback(
+                    'success',
+                    'Luar Biasa! Teka-Teki Persilangan Terpecahkan 🎉',
+                    `Semua gamet, genotipe keturunan, dan rasio fenotipe (${ratioString}) tepat! Klik "Soal Acak Baru" atau pilih kasus lain untuk melanjutkan.`
+                );
+            } else {
+                state.streak = 0;
+                updateScoreboard();
+
+                const issues = [];
+                if (gameteErrors > 0) issues.push(`${gameteErrors} kotak gamet`);
+                if (cellErrors > 0) issues.push(`${cellErrors} sel Punnett`);
+                if (ratioErrors > 0) issues.push(`${ratioErrors} angka rasio fenotipe`);
+
+                showFeedback(
+                    'error',
+                    'Masih Ada Bagian yang Perlu Diperbaiki',
+                    `Periksa kembali kotak berwarna merah (${issues.join(', ')}). Pastikan huruf dominan (kapital) ditulis di depan alel resesif.`
+                );
+            }
+        }
+
+        function markInputState(el, isCorrect) {
+            el.classList.remove(
+                'border-slate-300', 'border-teal-200', 'border-indigo-200',
+                'border-emerald-500', 'bg-emerald-50', 'text-emerald-900',
+                'border-rose-500', 'bg-rose-50', 'text-rose-900',
+                'border-amber-400', 'bg-amber-50'
+            );
+            if (isCorrect) {
+                el.classList.add('border-emerald-500', 'bg-emerald-50', 'text-emerald-900');
+            } else {
+                el.classList.add('border-rose-500', 'bg-rose-50', 'text-rose-900');
+            }
+        }
+
+        function updateScoreboard() {
+            document.getElementById('scoreDisplay').textContent = state.score;
+            document.getElementById('streakDisplay').textContent = state.streak;
+        }
+
+        /**
+         * Menampilkan banner umpan balik modern tanpa alert()
+         */
+        function showFeedback(type, title, message) {
+            const banner = document.getElementById('feedbackBanner');
+            const icon = document.getElementById('feedbackIcon');
+            const titleEl = document.getElementById('feedbackTitle');
+            const msgEl = document.getElementById('feedbackMessage');
+
+            banner.className = 'rounded-2xl p-4 border shadow-sm animate-pop flex items-start gap-3';
+
+            if (type === 'success') {
+                banner.classList.add('bg-emerald-50', 'border-emerald-300', 'text-emerald-950');
+                icon.innerHTML = '<i class="fa-solid fa-circle-check text-emerald-600"></i>';
+            } else if (type === 'error') {
+                banner.classList.add('bg-rose-50', 'border-rose-300', 'text-rose-950');
+                icon.innerHTML = '<i class="fa-solid fa-circle-exclamation text-rose-600"></i>';
+            } else {
+                banner.classList.add('bg-teal-50', 'border-teal-300', 'text-teal-950');
+                icon.innerHTML = '<i class="fa-solid fa-circle-info text-teal-600"></i>';
+            }
+
+            titleEl.textContent = title;
+            msgEl.textContent = message;
+            banner.classList.remove('hidden');
+        }
+
+        function hideFeedback() {
+            document.getElementById('feedbackBanner').classList.add('hidden');
+        }
+
+        // Inisialisasi aplikasi saat halaman dimuat
+        window.onload = function() {
+            setMode('mono');
+        };
+    </script>
+</body>
+</html>
